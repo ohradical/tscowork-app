@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TSCoWork - 팀 협업 도구</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body>
+  <div id="root"></div>
+  <script>
+    const app = {
+      tasks: [
+        { id: 1, title: '프로젝트 킥오프', status: 'todo', assignee: '김철수' },
+        { id: 2, title: '디자인 검토', status: 'inprogress', assignee: '이영희' },
+        { id: 3, title: '개발 완료', status: 'done', assignee: '박민준' }
+      ]
+    };
+
+    document.getElementById('root').innerHTML = `
+      <div class="min-h-screen bg-gray-50 p-8">
+        <h1 class="text-4xl font-bold text-gray-900 mb-8">🚀 TSCoWork</h1>
+        <div class="grid grid-cols-3 gap-6">
+          <div class="bg-white p-6 rounded-lg border">
+            <h2 class="text-lg font-semibold mb-4">To Do</h2>
+            ${app.tasks.filter(t => t.status === 'todo').map(t => `
+              <div class="bg-gray-50 p-4 rounded mb-2">
+                <p class="font-medium">${t.title}</p>
+                <p class="text-sm text-gray-600">${t.assignee}</p>
+              </div>
+            `).join('')}
+          </div>
+          <div class="bg-white p-6 rounded-lg border">
+            <h2 class="text-lg font-semibold mb-4">In Progress</h2>
+            ${app.tasks.filter(t => t.status === 'inprogress').map(t => `
+              <div class="bg-gray-50 p-4 rounded mb-2">
+                <p class="font-medium">${t.title}</p>
+                <p class="text-sm text-gray-600">${t.assignee}</p>
+              </div>
+            `).join('')}
+          </div>
+          <div class="bg-white p-6 rounded-lg border">
+            <h2 class="text-lg font-semibold mb-4">Done</h2>
+            ${app.tasks.filter(t => t.status === 'done').map(t => `
+              <div class="bg-gray-50 p-4 rounded mb-2">
+                <p class="font-medium">${t.title}</p>
+                <p class="text-sm text-gray-600">${t.assignee}</p>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      </div>
+    `;
+  </script>
+</body>
+</html>
