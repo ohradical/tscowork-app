@@ -5,52 +5,174 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>TSCoWork - 팀 협업 도구</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore.js"></script>
 </head>
 <body>
   <div id="root"></div>
+  
   <script>
-    const app = {
-      tasks: [
-        { id: 1, title: '프로젝트 킥오프', status: 'todo', assignee: '김철수' },
-        { id: 2, title: '디자인 검토', status: 'inprogress', assignee: '이영희' },
-        { id: 3, title: '개발 완료', status: 'done', assignee: '박민준' }
-      ]
+    // Firebase 설정
+    const firebaseConfig = {
+      apiKey: "AIzaSyAMYhNjbucBIU3FTs1eturj6EUfdSnx7xQ",
+      authDomain: "tscowork-a8aea.firebaseapp.com",
+      projectId: "tscowork-a8aea",
+      storageBucket: "tscowork-a8aea.firebasestorage.app",
+      messagingSenderId: "328405474055",
+      appId: "1:328405474055:web:869d2b957f0054f94f03a2"
     };
 
-    document.getElementById('root').innerHTML = `
-      <div class="min-h-screen bg-gray-50 p-8">
-        <h1 class="text-4xl font-bold text-gray-900 mb-8">🚀 TSCoWork</h1>
-        <div class="grid grid-cols-3 gap-6">
-          <div class="bg-white p-6 rounded-lg border">
-            <h2 class="text-lg font-semibold mb-4">To Do</h2>
-            ${app.tasks.filter(t => t.status === 'todo').map(t => `
-              <div class="bg-gray-50 p-4 rounded mb-2">
-                <p class="font-medium">${t.title}</p>
-                <p class="text-sm text-gray-600">${t.assignee}</p>
+    // Firebase 초기화
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+
+    let tasks = [];
+    let team = [];
+
+    // Firestore에서 작업 데이터 실시간 로드
+    db.collection('tasks').onSnapshot(snapshot => {
+      tasks = snapshot.docs.map(doc => ({
+        id: doc.id,
+        ...doc.data()
+      }));
+      render();
+    });
+
+    // Firestore에서 팀 데이터 실시간 로드
+    db.collection('team').onSnapshot(snapshot => {
+      team = snapshot.docs.map(doc => doc.data().name);
+      render();
+    });
+
+    // 작업 추가
+    function addTask(title) {
+      if (title.trim()) {
+        db.collection('tasks').add({
+          title: title,
+          status: 'todo',
+          assignee: team[0] || '미할당',
+          priority: 'medium',
+          dueDate: new Date(Date.now() + 7*24*60*60*1000).toISOString().split('T')[0]
+        });
+        document.getElementById('taskInput').value = '';
+      }
+    }
+
+    // 작업 삭제
+    function deleteTask(id) {
+      db.collection('tasks').doc(id).delete();
+    }
+
+    // 작업 상태 업데이트
+    function updateTaskStatus(id, newStatus) {
+      db.collection('tasks').doc(id).update({ status: newStatus });
+    }
+
+    // 팀원 추가
+    function addTeamMember(name) {
+      if (name.trim() && !team.includes(name)) {
+        db.collection('team').add({ name: name });
+        document.getElementById('memberInput').value = '';
+      }
+    }
+
+    // UI 렌더링
+    function render() {
+      const root = document.getElementById('root');
+      root.innerHTML = `
+        <div class="min-h-screen bg-gray-50 p-8">
+          <div class="max-w-7xl mx-auto">
+            <div class="mb-8">
+              <h1 class="text-4xl font-light text-gray-900 mb-2">🚀 TSCoWork</h1>
+              <p class="text-gray-600">☁️ Firebase 클라우드로 실시간 동기화</p>
+            </div>
+
+            <!-- 작업 추가 -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+              <div class="bg-white rounded-lg p-6 border">
+                <h2 class="text-sm font-semibold mb-4">➕ 새 작업 추가</h2>
+                <div class="flex gap-2">
+                  <input
+                    id="taskInput"
+                    type="text"
+                    placeholder="작업 제목..."
+                    onkeypress="if(event.key==='Enter') addTask(this.value)"
+                    class="flex-1 px-3 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                  <button
+                    onclick="addTask(document.getElementById('taskInput').value)"
+                    class="px-4 py-2 bg-blue-500 text-white rounded-lg text-sm hover:bg-blue-600"
+                  >
+                    추가
+                  </button>
+                </div>
               </div>
-            `).join('')}
-          </div>
-          <div class="bg-white p-6 rounded-lg border">
-            <h2 class="text-lg font-semibold mb-4">In Progress</h2>
-            ${app.tasks.filter(t => t.status === 'inprogress').map(t => `
-              <div class="bg-gray-50 p-4 rounded mb-2">
-                <p class="font-medium">${t.title}</p>
-                <p class="text-sm text-gray-600">${t.assignee}</p>
+
+              <!-- 팀원 추가 -->
+              <div class="bg-white rounded-lg p-6 border">
+                <h2 class="text-sm font-semibold mb-4">👥 팀원 (${team.length}명)</h2>
+                <div class="flex gap-2 mb-3">
+                  <input
+                    id="memberInput"
+                    type="text"
+                    placeholder="팀원 이름..."
+                    onkeypress="if(event.key==='Enter') addTeamMember(this.value)"
+                    class="flex-1 px-3 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                  <button
+                    onclick="addTeamMember(document.getElementById('memberInput').value)"
+                    class="px-4 py-2 bg-gray-900 text-white rounded-lg text-sm hover:bg-gray-800"
+                  >
+                    추가
+                  </button>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  ${team.map(m => `<div class="bg-gray-100 px-3 py-1 rounded-full text-sm">${m}</div>`).join('')}
+                </div>
               </div>
-            `).join('')}
-          </div>
-          <div class="bg-white p-6 rounded-lg border">
-            <h2 class="text-lg font-semibold mb-4">Done</h2>
-            ${app.tasks.filter(t => t.status === 'done').map(t => `
-              <div class="bg-gray-50 p-4 rounded mb-2">
-                <p class="font-medium">${t.title}</p>
-                <p class="text-sm text-gray-600">${t.assignee}</p>
-              </div>
-            `).join('')}
+            </div>
+
+            <!-- 칸반 보드 -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+              ${['todo', 'inprogress', 'done'].map(status => `
+                <div class="bg-white rounded-lg border p-6">
+                  <h3 class="text-lg font-semibold mb-4">
+                    ${status === 'todo' ? '📝 To Do' : status === 'inprogress' ? '⚙️ In Progress' : '✅ Done'}
+                  </h3>
+                  <div class="space-y-3">
+                    ${tasks.filter(t => t.status === status).map(t => `
+                      <div
+                        class="bg-gray-50 border rounded-lg p-4 hover:shadow-md cursor-grab"
+                        draggable="true"
+                        ondragstart="event.dataTransfer.effectAllowed='move'; event.dataTransfer.setData('taskId', '${t.id}')"
+                        ondragover="event.preventDefault()"
+                        ondrop="updateTaskStatus(event.dataTransfer.getData('taskId'), '${status}')"
+                      >
+                        <div class="flex justify-between items-start gap-2 mb-2">
+                          <p class="text-sm font-medium">${t.title}</p>
+                          <button
+                            onclick="deleteTask('${t.id}')"
+                            class="text-gray-400 hover:text-red-500 text-xs"
+                          >
+                            ✕
+                          </button>
+                        </div>
+                        <div class="text-xs text-gray-600">
+                          <p>${t.assignee}</p>
+                          <p>📅 ${t.dueDate}</p>
+                        </div>
+                      </div>
+                    `).join('')}
+                  </div>
+                </div>
+              `).join('')}
+            </div>
           </div>
         </div>
-      </div>
-    `;
+      `;
+    }
+
+    render();
   </script>
 </body>
 </html>
